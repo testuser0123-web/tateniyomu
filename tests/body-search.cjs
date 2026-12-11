@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const html=require('node:fs').readFileSync(__dirname+'/../dist/index.html','utf8').replaceAll('\r\n','\n');
+const ctx=vm.createContext({Intl});
+vm.runInContext(html.slice(html.indexOf('function sidewaysRanges'),html.indexOf('// Measure actual'))+html.match(/function buildSearchIndex[^]*?\n\}/)[0],ctx);
+const source='§§第一章§§\n今日は**良い**天気。~~雨~~と⊥⊥風⊥⊥。';
+const {text,offsets}=ctx.buildSearchIndex(source);
+assert.ok(text.includes('今日は良い天気。雨と風。'));
+assert.doesNotMatch(text,/[§*~⊥]/);
+for(const word of ['第一章','良い','天気','雨','風'])assert.equal(offsets[text.indexOf(word)],source.indexOf(word));

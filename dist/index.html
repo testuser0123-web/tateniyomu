@@ -92,6 +92,21 @@ body:not(.paper-mode) #format-setting,body:not(.paper-mode) #spread-setting{disp
   body.focus-mode:not(.library-view):not(.notes-view){overflow:hidden;overscroll-behavior-y:none}
   .focus-mode .workspace{padding-block:var(--reading-inset);padding-inline:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));overflow:clip;touch-action:pinch-zoom}
 }
+#page-slider{min-width:0}
+#reader-tools{flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;background:transparent;color:var(--muted);border-radius:50%}
+#reader-tools:hover,#reader-tools[aria-expanded=true]{background:var(--line);color:var(--ink)}
+#reader-actions{position:fixed;inset:auto;margin:0;padding:5px;width:172px;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 22px #12223526;background:var(--paper);color:var(--ink)}
+#reader-actions button,#search-results button{width:100%;padding:12px;border:0;text-align:left;background:transparent;color:inherit;font-size:14px}
+#reader-actions button:not([hidden]){display:block}
+#reader-actions button[hidden]{display:none}
+#reader-actions button:hover,#search-results button:hover{background:var(--line)}
+#search-dialog[open]{display:flex;flex-direction:column;width:min(520px,92vw);padding:20px;color:var(--ink)}
+#search-query{width:100%;padding:10px;border-radius:6px;border:1px solid var(--line);font-size:16px;color:inherit;background:var(--paper)}
+#search-status{font-size:13px;color:var(--muted);margin-top:10px}
+#search-results{overflow:auto;overscroll-behavior:contain;max-height:55dvh}
+#search-results button{border-top:1px solid var(--line);line-height:1.7;overflow-wrap:anywhere}
+#search-results small{display:block;color:var(--muted)}
+#search-results mark{background:#ffe09b;color:#302510}
 </style>
 </head>
 <body class="focus-mode library-view">
@@ -99,7 +114,12 @@ body:not(.paper-mode) #format-setting,body:not(.paper-mode) #spread-setting{disp
 <div class="layout">
 <main class="workspace" tabindex="0" aria-label="読書画面。タップまたはEnterで操作ボタンを表示。左右の矢印キー、本文上のマウスホイールでページ移動。"><div class="reader-bar"><p id="reading-label">縦書きで、ゆっくり読む。</p><div class="reader-tools"><button id="quick-library" aria-label="本棚に戻る">〈 本棚</button><span class="top-book-name" id="top-title"></span><button id="open-notes">メモ一覧</button><button id="quick-edit">✎ 原文編集</button><span hidden><button id="quick-font" aria-label="ゴシック体に切り替え">明朝体</button><button id="quick-settings" aria-label="文字サイズ・判型・保存した箇所">設定</button><button id="focus" aria-pressed="true" title="読書に集中">⛶ <span>読書へ</span></button><button class="menu-trigger" id="open-menu" aria-label="読書メニュー" title="読書メニュー">···</button></span></div></div>
 <div class="stage"><button class="turn" id="next" aria-label="次のページ" title="次のページ（←）"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 4 7 12 17 20"/></svg></button><article class="book" aria-label="本文"><button id="bookmark" class="page-bookmark" aria-pressed="false" aria-label="このページにしおりを付ける" title="しおり"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg></button><div class="running-title" id="running-title"></div><div id="page" class="page-text"></div><div class="folio" id="folio"></div></article><article class="book book2" id="book2" aria-label="本文（左ページ）" hidden><button id="bookmark2" class="page-bookmark" aria-pressed="false" aria-label="このページにしおりを付ける" title="しおり"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg></button><div class="running-title" id="running-title2"></div><div id="page2" class="page-text"></div><div class="folio" id="folio2"></div></article><button class="turn" id="previous" aria-label="前のページ" title="前のページ（→）"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4 17 12 7 20"/></svg></button></div>
-<div class="navigation"><span class="meta">終</span><input id="page-slider" type="range" min="1" max="1" value="1" aria-label="ページを移動"><span class="meta">始</span><div class="page-counter"><input id="page-number" type="number" min="1" value="1" aria-label="ページ番号"> / <span id="page-total">1</span></div></div><footer class="reader-footer"><button id="font-toggle" class="pill-toggle" aria-label="書体を切り替え"><span data-font="mincho">明</span><span data-font="gothic">ゴ</span></button><button id="quick-theme" class="pill-toggle" aria-label="画面の色を切り替え"><span data-theme-choice="light">☀</span><span data-theme-choice="dark">☾</span></button><button id="layout-button">▣ レイアウト</button><div hidden><button id="mincho">明朝体</button><button id="gothic">ゴシック体</button></div></footer></main></div>
+<div class="navigation"><span class="meta">終</span><input id="page-slider" type="range" min="1" max="1" value="1" aria-label="ページを移動"><span class="meta">始</span><div class="page-counter"><input id="page-number" type="number" min="1" value="1" aria-label="ページ番号"> / <span id="page-total">1</span></div>
+<button id="reader-tools" popovertarget="reader-actions" aria-label="ページ操作" aria-expanded="false">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M19.62 9.56L22.39 9.89L22.39 14.11L19.62 14.44L19.11 15.66L20.84 17.86L17.86 20.84L15.66 19.11L14.44 19.62L14.11 22.39L9.89 22.39L9.56 19.62L8.34 19.11L6.14 20.84L3.16 17.86L4.89 15.66L4.38 14.44L1.61 14.11L1.61 9.89L4.38 9.56L4.89 8.34L3.16 6.14L6.14 3.16L8.34 4.89L9.56 4.38L9.89 1.61L14.11 1.61L14.44 4.38L15.66 4.89L17.86 3.16L20.84 6.14L19.11 8.34Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+</button>
+<div id="reader-actions" popover><button id="jump-back" hidden>ジャンプ前に戻る</button><button id="jump-contents">目次へ</button><button id="open-search">本文検索</button></div>
+</div><footer class="reader-footer"><button id="font-toggle" class="pill-toggle" aria-label="書体を切り替え"><span data-font="mincho">明</span><span data-font="gothic">ゴ</span></button><button id="quick-theme" class="pill-toggle" aria-label="画面の色を切り替え"><span data-theme-choice="light">☀</span><span data-theme-choice="dark">☾</span></button><button id="layout-button">▣ レイアウト</button><div hidden><button id="mincho">明朝体</button><button id="gothic">ゴシック体</button></div></footer></main></div>
 <dialog id="comment-dialog" aria-labelledby="comment-heading"><form id="comment-form"><h2 id="comment-heading"><label for="comment-input">コメント</label></h2><textarea id="comment-input" rows="4" autofocus></textarea><div class="actions"><button type="button" id="comment-cancel">キャンセル</button><button type="submit" class="primary">保存</button></div></form></dialog>
 <dialog id="settings-dialog"><div class="dialog-head"><h2>レイアウト</h2><button data-close="settings-dialog" aria-label="閉じる">×</button></div><div class="setting" id="format-setting"><label for="format">本のサイズ</label><select id="format" style="width:100%;padding:10px;border:1px solid var(--line);background:white;border-radius:6px"><option value="bunko">文庫・ラノベ（A6）</option><option value="shinsho">新書（103 × 182 mm）</option><option value="novel">単行本（四六判）</option></select><p class="meta" id="format-hint">1行 約28文字まで</p></div><div class="setting" id="spread-setting"><label for="spread">ページ表示（パソコン）</label><select id="spread" style="width:100%;padding:10px;border:1px solid var(--line);background:white;border-radius:6px"><option value="single">1ページ</option><option value="double">2ページ（見開き）</option></select><p class="meta">画面幅900px以上で有効。紙の大きさは「本のサイズ」で決まります。</p></div><div class="setting"><label for="font-size">文字の大きさ <output id="font-value">18</output></label><div class="range-row"><span>あ</span><input id="font-size" type="range" min="14" max="28" step="1" value="18"><span style="font-size:21px">あ</span></div></div>
 <div class="setting animation-setting"><label for="page-animation">ページめくりアニメーション</label><input id="page-animation" type="checkbox" role="switch" checked><span>オン</span></div><div hidden><h2 id="book-title"></h2><span id="book-meta"></span></div></dialog>
@@ -112,6 +132,11 @@ body:not(.paper-mode) #format-setting,body:not(.paper-mode) #spread-setting{disp
 <dialog id="delete-book-dialog"><div class="dialog-head"><h2>本を削除</h2></div><p id="delete-book-title"></p><p>本文・しおり・ハイライト・表紙設定をこのブラウザから削除します。</p><div class="dialog-foot"><button data-close="delete-book-dialog">キャンセル</button><button id="confirm-delete" class="danger">削除する</button></div></dialog>
 <section id="notes-page" aria-label="メモ一覧"><div class="notes-header"><button id="notes-back">〈 読書に戻る</button><h1>メモ一覧</h1></div><main class="notes-main"><h2 id="notes-title"></h2><div class="annotations"><div class="tabs" role="tablist" aria-label="保存した箇所"><button id="tab-bookmarks" role="tab" aria-controls="notes" aria-selected="true">しおり <span id="bookmark-count">0</span></button><button id="tab-highlights" role="tab" aria-controls="notes" aria-selected="false" tabindex="-1">ハイライト <span id="highlight-count">0</span></button></div><div id="notes" class="notes" role="tabpanel" aria-labelledby="tab-bookmarks"></div></div></main></section><section id="library-page" aria-label="本棚"><div class="shelf-header"><a href="#library" class="shelf-brand">たてによむ</a><div class="shelf-actions"><button id="install-app" hidden>アプリを追加</button><button id="shelf-new" class="primary">＋ 新規</button><button id="shelf-import">↓ インポート</button><button type="button" id="shelf-settings" class="icon-button" aria-label="ホームの設定" title="ホームの設定"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></div><main class="shelf-main"><div class="shelf-heading"><div><h1>ライブラリー</h1></div><div class="shelf-tools"><span id="shelf-count" class="meta"></span><button type="button" id="shelf-select" aria-pressed="false">選択</button><div class="view-toggle" role="group" aria-label="本棚の表示"><button type="button" id="view-grid" data-view="grid" aria-pressed="true" aria-label="グリッド表示" title="グリッド表示"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="6" height="6" rx="1"/><rect x="11.5" y="2.5" width="6" height="6" rx="1"/><rect x="2.5" y="11.5" width="6" height="6" rx="1"/><rect x="11.5" y="11.5" width="6" height="6" rx="1"/></svg></button><button type="button" id="view-list" data-view="list" aria-pressed="false" aria-label="リスト表示" title="リスト表示"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><rect x="2.5" y="3" width="4" height="4" rx=".8"/><rect x="2.5" y="13" width="4" height="4" rx=".8"/><path d="M9.5 5h8M9.5 15h8"/></svg></button></div></div></div><div id="saved-books" class="shelf-grid"></div><div id="select-bar" class="select-bar" role="region" aria-label="選択した本" hidden><span id="select-count" aria-live="polite">0 冊を選択</span><button type="button" id="select-all">すべて選択</button><button type="button" id="select-export" class="primary" disabled>エクスポート</button></div><p class="privacy">本と読書の記録は、このブラウザに保存されます。ほかの端末へ持ち出すときは、本ごとの「エクスポート」を使ってください。</p></main></section>
 <button id="add-highlight" class="selection-action" hidden>▧ ハイライト</button><input id="import-book" type="file" accept=".tatebook,.json,application/json" multiple hidden><div class="toast" id="toast" role="status" aria-live="polite"></div><div id="measure" class="page-text" aria-hidden="true"></div>
+<dialog id="search-dialog" aria-labelledby="search-title">
+<div class="dialog-head"><h2 id="search-title">本文検索</h2><button data-close="search-dialog" aria-label="閉じる">×</button></div>
+<input type="search" id="search-query" aria-label="検索語" placeholder="検索する言葉を入力" autofocus>
+<div id="search-status" role="status"></div><div id="search-results"></div>
+</dialog>
 <script id="book-data" type="application/json">null</script>
 <script>
 'use strict';
@@ -129,7 +154,7 @@ async function bookKey(text){if(globalThis.crypto?.subtle){const bytes=new TextE
 function storeKey(id){return 'tateniyomu:book:'+id;}
 function newId(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,12);}
 // A book without an id reuses the saved book with the same text (or gets a new id).
-async function openBook(data,restore=true){const text=data.text.replace(/\r\n?/g,'\n');const id=data.id||(restore&&savedBooks().find(b=>b.text===text)?.id)||newId();key=storeKey(id);const saved=restore?readStore(key):null;book=saved?.text===text?saved:{id,versions:data.versions?cleanVersions(data.versions):freshVersions(),title:data.title||'無題の本',text,bookmarks:data.bookmarks||[],highlights:data.highlights||[],position:data.position||0,...(data.positionAt?{positionAt:data.positionAt}:{}),...(data.cover?{cover:cleanCover(data.cover)}:{}),...(data.illustrations?{illustrations:data.illustrations}:{}),...(data.toc?{toc:true}:{}),...(data.titlePage?{titlePage:true}:{})};if(book.text===SAMPLE.text&&!book.author&&!Object.prototype.hasOwnProperty.call(book,'author'))book.author=SAMPLE.author;book.title=data.title||book.title;if(typeof data.author==='string')book.author=data.author.trim().slice(0,150);position=Math.max(0,Math.min(book.text.length-1,book.position||0));openAtStart=!position;$('book-title').textContent=book.title;$('top-title').textContent=book.title;$('running-title').textContent=book.title;$('running-title2').textContent=book.title;$('book-meta').textContent=`${Array.from(text).length.toLocaleString()} 文字`;document.title=book.title+' — たてによむ';const opened=book;const illustrations=await adoptIllustrations(cleanIllustrations(book.illustrations));if(book!==opened)return;if(illustrations.length)book.illustrations=illustrations;else delete book.illustrations;await loadIllustrationURLs(illustrations);illustrationNames=new Set(illustrations.filter(x=>illustrationURLs.has(x.id)).map(x=>x.name));await paginate();persist();}
+async function openBook(data,restore=true){jumpOrigin=sliderOrigin=null;const text=data.text.replace(/\r\n?/g,'\n');const id=data.id||(restore&&savedBooks().find(b=>b.text===text)?.id)||newId();key=storeKey(id);const saved=restore?readStore(key):null;book=saved?.text===text?saved:{id,versions:data.versions?cleanVersions(data.versions):freshVersions(),title:data.title||'無題の本',text,bookmarks:data.bookmarks||[],highlights:data.highlights||[],position:data.position||0,...(data.positionAt?{positionAt:data.positionAt}:{}),...(data.cover?{cover:cleanCover(data.cover)}:{}),...(data.illustrations?{illustrations:data.illustrations}:{}),...(data.toc?{toc:true}:{}),...(data.titlePage?{titlePage:true}:{})};if(book.text===SAMPLE.text&&!book.author&&!Object.prototype.hasOwnProperty.call(book,'author'))book.author=SAMPLE.author;book.title=data.title||book.title;if(typeof data.author==='string')book.author=data.author.trim().slice(0,150);position=Math.max(0,Math.min(book.text.length-1,book.position||0));openAtStart=!position;$('book-title').textContent=book.title;$('top-title').textContent=book.title;$('running-title').textContent=book.title;$('running-title2').textContent=book.title;$('book-meta').textContent=`${Array.from(text).length.toLocaleString()} 文字`;document.title=book.title+' — たてによむ';const opened=book;const illustrations=await adoptIllustrations(cleanIllustrations(book.illustrations));if(book!==opened)return;if(illustrations.length)book.illustrations=illustrations;else delete book.illustrations;await loadIllustrationURLs(illustrations);illustrationNames=new Set(illustrations.filter(x=>illustrationURLs.has(x.id)).map(x=>x.name));await paginate();persist();}
 function homeTheme(){const t=settings.homeTheme;return t==='dark'||(t==='system'&&typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}
 // Home (the library) and reading each have their own light/dark setting.
 function applyTheme(){const theme=document.body.classList.contains('library-view')?homeTheme():settings.theme==='dark'?'dark':'light';document.body.dataset.theme=theme;document.querySelector('meta[name=theme-color]').content=theme==='dark'?'#20262d':'#fffefa';document.querySelectorAll('[data-home-theme]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.homeTheme===(['dark','system'].includes(settings.homeTheme)?settings.homeTheme:'light')));}
@@ -240,7 +265,7 @@ function splitTitle(title){const t=title.trim(),at=t.lastIndexOf('　');return a
 // The lead sits small at the top beside the main title and shrinks to stay on one line (it wraps only below half the page font size).
 function fillTitlePage(el,b){const block=document.createElement('div'),title=document.createElement('div'),{lead,main}=splitTitle(b.title);block.className='title-block';title.className='title-name';appendTypeset(title,main,0,[],[]);block.append(title);let line=null;if(lead){const box=document.createElement('div');line=document.createElement('span');box.className='title-lead';appendTypeset(line,lead,0,[],[]);box.append(line);block.append(box);}const author=(b.author||'').trim();if(author){const by=document.createElement('div');by.className='title-author';appendTypeset(by,author,0,[],[]);block.append(by);}el.replaceChildren(block);if(!line)return;const room=el.getBoundingClientRect().height*.92,need=line.getBoundingClientRect().height;if(!room||need<=room)return;const box=line.parentNode,size=parseFloat(getComputedStyle(box).fontSize),base=parseFloat(getComputedStyle(el).fontSize),fit=size*room/need;box.style.fontSize=Math.max(fit,base*.5)+'px';if(fit<base*.5)box.classList.add('wrap');}
 function kanjiNumber(n){return String(n).replace(/\d/g,d=>'〇一二三四五六七八九'[d]);}
-function fillContents(el,p,text){el.replaceChildren();if(p.first){const h=document.createElement('h2');h.className='contents-heading';h.textContent='目次';el.append(h);}for(const x of p.contents){const button=document.createElement('button'),title=document.createElement('span'),leader=document.createElement('span'),number=document.createElement('span');button.type='button';button.className='contents-entry';title.className='contents-title';leader.className='contents-leader';number.className='contents-number';appendTypeset(title,text.slice(x.start,x.end),x.start,[],text);number.textContent=kanjiNumber(x.page+1);button.onclick=()=>go(x.page,true);button.append(title,leader,number);el.append(button);}}
+function fillContents(el,p,text){el.replaceChildren();if(p.first){const h=document.createElement('h2');h.className='contents-heading';h.textContent='目次';el.append(h);}for(const x of p.contents){const button=document.createElement('button'),title=document.createElement('span'),leader=document.createElement('span'),number=document.createElement('span');button.type='button';button.className='contents-entry';title.className='contents-title';leader.className='contents-leader';number.className='contents-number';appendTypeset(title,text.slice(x.start,x.end),x.start,[],text);number.textContent=kanjiNumber(x.page+1);button.onclick=()=>jumpToPage(x.page,true);button.append(title,leader,number);el.append(button);}}
 // A section page splits into one {start,end,top} per title line. Each line keeps its <br> (hidden) so the page text stays in source order.
 function sectionLines(text,p){const ranges=getMarkupRanges(text),inside=r=>r.start>=p.start&&r.end<=p.end,cuts=ranges.filter(r=>r.type==='break'&&inside(r)).map(r=>r.start),edges=[p.start,...cuts,p.end];return edges.slice(1).map((end,i)=>({start:edges[i],end,top:ranges.some(r=>r.type==='align'&&r.start>=edges[i]&&r.start<end)}));}
 function findPage(offset){const i=pages.findIndex(p=>offset>=p.start&&offset<p.end);if(i>=0)return i;const next=pages.findIndex(p=>p.start>=offset);return next<0?Math.max(0,pages.length-1):next;}
@@ -315,7 +340,7 @@ items.slice().sort((a,b)=>order(a)-order(b)||(a.offset??a.start)-(b.offset??b.st
 num.textContent=index<0?'現在の本では表示されません':(index+1)+' ページ';
 jump.append(num,noteExcerpt(item,pages[index]));
 jump.disabled=index<0;
-jump.onclick=async()=>{await showReader();const target=notePage(item);if(target<0)return;go(target);position=item.front?pages[target].start:offset;persist();};
+jump.onclick=async()=>{const origin=pageLocation();await showReader();const target=notePage(item);if(target<0)return;jumpToPage(target,false,origin);position=item.front?pages[target].start:offset;persist();};
 const preview=document.createElement('span');
 preview.className='note-comment';
 preview.textContent=item.comment||'';
@@ -330,7 +355,26 @@ edit.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stro
 edit.onclick=()=>editNoteComment(item,kind,preview);
 const remove=document.createElement('button');remove.className='remove';remove.textContent='×';remove.setAttribute('aria-label',tab==='bookmarks'?'しおりを削除':'ハイライトを削除');remove.onclick=()=>{book[tab]=book[tab].filter(x=>x!==item);render();persist();};row.append(jump,edit,remove);root.append(row);});}
 function setTab(value){tab=value;for(const t of ['bookmarks','highlights']){const el=$('tab-'+t);el.setAttribute('aria-selected',value===t);el.tabIndex=value===t?0:-1;}$('notes').setAttribute('aria-labelledby','tab-'+value);renderNotes();}
-$('next').onclick=()=>go(current+step());$('previous').onclick=()=>go(current-step());$('page-slider').oninput=e=>go(Number(e.target.value)-1);$('page-number').onchange=e=>go((Number(e.target.value)||1)-1);
+$('next').onclick=()=>go(current+step());$('previous').onclick=()=>go(current-step());
+let jumpOrigin=null,sliderOrigin=null;
+function pageLocation(){
+  return pages[current]?bookmarkForPage(pages[current]):null;
+}
+function jumpToPage(target,animate=false,origin=pageLocation()){
+  go(target,animate);
+  if(origin&&Math.floor(notePage(origin)/step())*step()!==current)jumpOrigin=origin;
+}
+// A drag produces many previews, but only one jump.
+$('page-slider').oninput=e=>{
+  sliderOrigin??=pageLocation();
+  go(Number(e.target.value)-1);
+};
+$('page-slider').onchange=e=>{
+  jumpToPage(Number(e.target.value)-1,false,sliderOrigin||pageLocation());
+  sliderOrigin=null;
+};
+$('page-slider').onpointercancel=()=>{sliderOrigin=null};
+$('page-number').onchange=e=>jumpToPage((Number(e.target.value)||1)-1);
 function toggleBookmark(i){const p=pages[i];if(!p)return;if(pageBookmarked(i)){book.bookmarks=book.bookmarks.filter(b=>!bookmarkMatchesPage(b,p));toast('しおりを外しました');}else{book.bookmarks.push(bookmarkForPage(p));toast('このページにしおりを残しました');}render();persist();}
 $('bookmark').onclick=()=>toggleBookmark(current);$('bookmark2').onclick=()=>toggleBookmark(current+1);
 for(const t of ['bookmarks','highlights']){$('tab-'+t).onclick=()=>setTab(t);$('tab-'+t).onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();setTab(t==='bookmarks'?'highlights':'bookmarks');$('tab-'+tab).focus();}};}
@@ -340,6 +384,87 @@ $('add-highlight').onpointerdown=e=>e.preventDefault();$('add-highlight').onclic
 for(const font of ['mincho','gothic'])$(font).onclick=()=>{settings.font=font;applySettings();paginate();persist();};$('font-size').oninput=e=>{settings.size=Number(e.target.value);applySettings();clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{paginate();persist();},100);};
 $('format').onchange=e=>{settings.format=e.target.value;applySettings();paginate();persist();};
 $('spread').onchange=e=>{settings.spread=e.target.value==='double'?'double':'single';applySettings();layoutReader();render();persist();};
+function buildSearchIndex(text){
+  const offsets=[],parts=[];
+  for(const run of typesetRuns(text)){
+    if(run.kind==='writing-marker'||run.kind==='ruby-text')continue;
+    const value=run.kind==='title-break'?'\n':run.display??run.text;
+    parts.push(value);
+    for(let i=0;i<value.length;i++)offsets.push(run.start+i);
+  }
+  return {text:parts.join(''),offsets};
+}
+{
+  const tools=$('reader-tools'),actions=$('reader-actions'),dialog=$('search-dialog');
+  const query=$('search-query'),results=$('search-results'),status=$('search-status');
+  let index;
+  function positionActions(){
+    const rect=tools.getBoundingClientRect();
+    actions.style.right=Math.max(8,window.innerWidth-rect.right)+'px';
+    actions.style.bottom=(window.innerHeight-rect.top+6)+'px';
+  }
+  actions.onbeforetoggle=e=>{
+    const open=e.newState==='open';
+    tools.setAttribute('aria-expanded',open);
+    if(open){
+      const target=jumpOrigin?notePage(jumpOrigin):-1;
+      $('jump-back').hidden=target<0||Math.floor(target/step())*step()===current;
+      $('jump-contents').hidden=!book.toc||!pages.some(p=>p.contents);
+      positionActions();
+    }
+  };
+  window.addEventListener('resize',()=>{if(actions.matches(':popover-open'))positionActions()});
+  $('jump-back').onclick=()=>{
+    actions.hidePopover();
+    if(!jumpOrigin)return;
+    const target=notePage(jumpOrigin);
+    jumpOrigin=null;
+    if(target>=0)go(target,true);
+  };
+  $('jump-contents').onclick=()=>{
+    actions.hidePopover();
+    const page=pages.findIndex(p=>p.contents);
+    if(page>=0)jumpToPage(page,true);
+  };
+  $('open-search').onclick=()=>{
+    actions.hidePopover();
+    dialog.showModal();
+    query.focus();
+  };
+  function search(){
+    results.replaceChildren();
+    results.scrollTop=0;
+    status.textContent='';
+    const term=query.value;
+    if(!term)return;
+    index??=buildSearchIndex(book.text);
+    const {text,offsets}=index,hits=[];
+    for(let i=text.indexOf(term);i>=0;i=text.indexOf(term,i+term.length))hits.push(i);
+    status.textContent=hits.length?hits.length.toLocaleString()+'件':'該当する箇所はありません';
+    let cursor=0;
+    function appendBatch(){
+      const limit=Math.min(cursor+40,hits.length);
+      for(;cursor<limit;cursor++){
+        const i=hits[cursor],end=i+term.length,offset=offsets[i];
+        const item=document.createElement('button'),label=document.createElement('small'),mark=document.createElement('mark');
+        label.textContent=(findPage(offset)+1)+'ページ';
+        mark.textContent=term;
+        item.append(label,(i>22?'…':'')+text.slice(Math.max(0,i-22),i),mark,text.slice(end,end+22)+(end+22<text.length?'…':''));
+        item.onclick=()=>{dialog.close();jumpToPage(findPage(offset),true)};
+        results.append(item);
+      }
+      if(cursor<hits.length){
+        const more=document.createElement('button');
+        more.textContent='さらに表示';
+        more.onclick=()=>{more.remove();appendBatch()};
+        results.append(more);
+      }
+    }
+    appendBatch();
+  }
+  query.oninput=search;
+  dialog.onclose=()=>{index=null;query.value='';search()};
+}
 function setImmersive(active){stopPageTurn();const changed=document.body.classList.contains('focus-mode')!==active;document.body.classList.toggle('focus-mode',active);if(changed&&!document.body.classList.contains('library-view')&&!document.body.classList.contains('notes-view'))layoutReader();$('focus').setAttribute('aria-pressed',active);if(active){document.activeElement?.blur();document.querySelector('.workspace').focus({preventScroll:true});}}
 $('focus').onclick=()=>setImmersive(true);
 $('quick-theme').onclick=()=>{settings.theme=settings.theme==='dark'?'light':'dark';applySettings();persist();};
