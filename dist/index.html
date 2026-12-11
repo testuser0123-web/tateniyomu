@@ -80,6 +80,7 @@ body:not(.paper-mode) #format-setting,body:not(.paper-mode) #spread-setting{disp
 #import-conflict-dialog .dialog-foot{flex-wrap:wrap}
 .note .edit-comment,.note .remove{align-self:flex-start;min-width:44px;min-height:44px;padding:8px;border:0;background:transparent;color:var(--muted)}
 .note .edit-comment:hover,.note .edit-comment:focus-visible{color:var(--accent)}
+.note-excerpt{overflow-wrap:anywhere}.note-excerpt .md-bold{font-weight:700}.note-excerpt .md-strike{text-decoration:line-through;text-decoration-color:var(--ink);text-decoration-thickness:.08em}
 .note-comment{display:block;margin-top:.5em;padding-inline-start:.75em;border-inline-start:2px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
 .note-comment:empty{display:none}
 #comment-dialog{width:min(460px,calc(100% - 32px))}
@@ -158,7 +159,55 @@ const pieces=[[range.start,range.baseStart,'writing-marker'],[range.baseStart,ra
 // Browsers may break lines on either side of inline-block symbols, tate-chu-yoko and ruby, which bypasses line-break:strict.
 function atomicRun(run){return !!run&&(run.unit!==undefined||run.kind==='vertical-symbol'||run.kind==='vertical-rule'||run.kind==='tcy');}
 function lineGroups(runs){const hidden=run=>run.kind==='writing-marker'&&run.unit===undefined,near=(i,step)=>{for(let j=i+step;j>=0&&j<runs.length;j+=step)if(!hidden(runs[j]))return runs[j];};const pieces=[];runs.forEach((run,i)=>{if(run.kind||run.unit!==undefined){pieces.push(run);return;}let head=0,tail=run.text.length;if(atomicRun(near(i,-1)))while(head<tail&&NO_LINE_START.includes(run.text[head]))head++;if(atomicRun(near(i,1)))while(tail>head&&NO_LINE_END.includes(run.text[tail-1]))tail--;for(const [a,b] of [[0,head],[head,tail],[tail,run.text.length]])if(b>a)pieces.push({...run,text:run.text.slice(a,b),start:run.start+a});});const ids=[],sizes=[];let prev;pieces.forEach((run,i)=>{if(i&&hidden(run)){ids.push(ids[i-1]);return;}const glue=!!prev&&((prev.unit!==undefined&&prev.unit===run.unit)||(atomicRun(prev)&&NO_LINE_START.includes((run.display||run.text)[0]))||(atomicRun(run)&&NO_LINE_END.includes((prev.display||prev.text).slice(-1)))||(prev.kind==='vertical-symbol'&&run.kind==='vertical-symbol'));ids.push(glue?ids[i-1]:i);sizes[ids[i]]=(sizes[ids[i]]||0)+1;prev=run;});return pieces.map((run,i)=>sizes[ids[i]]>1?{...run,group:ids[i]}:run);}
-function appendTypeset(el,text,base=0,highlights=[],source=text){el.replaceChildren();let ruby=null,rubyGroup,group=null,groupId;for(const run of lineGroups(typesetRuns(text,base,source))){const displayText=value=>run.kind==='jp-quote'?value.replace(/[^]/g,run.display):run.voiced?value.replace(/゛/g,'\u3099').replace(/゜/g,'\u309A'):run.kind==='upright-slash'?value.replace(/\//g,'／'):run.kind==='upright-punct'?value.replace(/[!?,.:;-]/g,c=>({'!':'！','?':'？',',':'，','.':'．',':':'：',';':'；','-':'‐'})[c]):value;let target=el;if(run.group!==undefined){if(!group||groupId!==run.group){group=document.createElement('span');group.className='nobreak';groupId=run.group;el.append(group);ruby=null;}target=group;}else group=null;let container=target;if(run.ruby!==undefined){if(!ruby||rubyGroup!==run.ruby){ruby=document.createElement('ruby');rubyGroup=run.ruby;if(run.overhang?.[0])ruby.style.marginInlineStart=-run.overhang[0].toFixed(3)+'em';if(run.overhang?.[1])ruby.style.marginInlineEnd=-run.overhang[1].toFixed(3)+'em';target.append(ruby);}container=ruby;}else ruby=null;let parent=container;if(run.kind||run.deco){parent=document.createElement(run.kind==='ruby-text'?'rt':'span');parent.className=[run.kind?run.kind+(run.text==='‥'?' dots-two':''):'',run.deco].filter(Boolean).join(' ');if(run.kind==='vertical-rule')parent.style.height=(run.text.length*1.055)+'em';container.append(parent);}const start=base+run.start,end=start+run.text.length;let cursor=start;for(const h of highlights){const a=Math.max(cursor,start,h.start),b=Math.min(end,h.end);if(b<=a)continue;if(a>cursor)parent.append(document.createTextNode(displayText(text.slice(cursor-base,a-base))));const mark=document.createElement('mark');mark.textContent=displayText(text.slice(a-base,b-base));parent.append(mark);cursor=b;}if(cursor<end)parent.append(document.createTextNode(displayText(text.slice(cursor-base,end-base))));}}
+function appendTypeset(el,text,base=0,highlights=[],source=text,{horizontal=false}={}){
+  el.replaceChildren();
+  const runs=typesetRuns(text,base,source);
+  let ruby=null,rubyGroup,group=null,groupId;
+  for(const run of horizontal?runs:lineGroups(runs)){
+    if(horizontal&&run.kind==='writing-marker')continue;
+    if(horizontal&&run.kind==='title-break'){
+      el.append(document.createTextNode('\u3000'));
+      continue;
+    }
+    const displayText=value=>run.kind==='jp-quote'?value.replace(/[^]/g,run.display):run.voiced?value.replace(/゛/g,'\u3099').replace(/゜/g,'\u309A'):run.kind==='upright-slash'?value.replace(/\//g,'／'):run.kind==='upright-punct'?value.replace(/[!?,.:;-]/g,c=>({'!':'！','?':'？',',':'，','.':'．',':':'：',';':'；','-':'‐'})[c]):value;
+    let target=el;
+    if(run.group!==undefined){
+      if(!group||groupId!==run.group){
+        group=document.createElement('span');group.className='nobreak';groupId=run.group;el.append(group);ruby=null;
+      }
+      target=group;
+    }else group=null;
+    let container=target;
+    if(run.ruby!==undefined){
+      if(!ruby||rubyGroup!==run.ruby){
+        ruby=document.createElement('ruby');rubyGroup=run.ruby;
+        if(!horizontal&&run.overhang?.[0])ruby.style.marginInlineStart=-run.overhang[0].toFixed(3)+'em';
+        if(!horizontal&&run.overhang?.[1])ruby.style.marginInlineEnd=-run.overhang[1].toFixed(3)+'em';
+        target.append(ruby);
+      }
+      container=ruby;
+    }else ruby=null;
+    let parent=container;
+    if(run.kind||run.deco){
+      parent=document.createElement(run.kind==='ruby-text'?'rt':'span');
+      parent.className=[run.kind?run.kind+(run.text==='‥'?' dots-two':''):'',run.deco].filter(Boolean).join(' ');
+      if(run.kind==='vertical-rule')parent.style.height=(run.text.length*1.055)+'em';
+      container.append(parent);
+    }
+    const start=base+run.start,end=start+run.text.length;
+    let cursor=start;
+    for(const h of highlights){
+      const a=Math.max(cursor,start,h.start),b=Math.min(end,h.end);
+      if(b<=a)continue;
+      if(a>cursor)parent.append(document.createTextNode(displayText(text.slice(cursor-base,a-base))));
+      const mark=document.createElement('mark');
+      mark.textContent=displayText(text.slice(a-base,b-base));
+      parent.append(mark);
+      cursor=b;
+    }
+    if(cursor<end)parent.append(document.createTextNode(displayText(text.slice(cursor-base,end-base))));
+  }
+}
 function boundaries(text){let edges;if(Intl.Segmenter)edges=Array.from(new Intl.Segmenter('ja',{granularity:'grapheme'}).segment(text),x=>x.index).concat(text.length);else{edges=[0];let i=0;for(const c of text){i+=c.length;edges.push(i);}}const inside=new Set();for(const run of typesetRuns(text,0,text)){if(run.kind==='tcy'||run.kind==='writing-marker'||run.kind==='title-break'||run.text==='...')for(let i=1;i<run.text.length;i++)inside.add(run.start+i);}for(const range of getMarkupRanges(text))if(range.type==='ruby'||range.type==='upright')for(let i=range.start+1;i<range.end;i++)inside.add(i);return edges.filter(i=>!inside.has(i));}
 // Measure actual browser layout, never guess the number of characters per page.
 async function splitPages(text,width,height,fontSize,token,stops=[]){const measure=$('measure');measure.style.width=width+'px';measure.style.height=height+'px';measure.style.fontSize=fontSize+'px';const edges=boundaries(text),shown=displaySource(text),result=[];let start=0;const forbidden=ch=>NO_LINE_START.includes(ch)||'―…‥'.includes(ch);const stopEdges=stops.map(offset=>edges.findIndex(e=>e>=offset)).filter(i=>i>0).sort((a,b)=>a-b);while(start<edges.length-1){const limit=stopEdges.find(i=>i>start)??edges.length-1;let low=start+1,high=Math.min(limit,start+3000),best=start+1;while(low<=high){const mid=(low+high)>>1;appendTypeset(measure,text.slice(edges[start],edges[mid]),edges[start],[],text);if(measure.scrollWidth<=Math.ceil(width)+1&&measure.scrollHeight<=Math.ceil(height)+1){best=mid;low=mid+1;}else high=mid-1;} // Keep closing punctuation with preceding text across page boundaries.
@@ -231,12 +280,30 @@ function editNoteComment(item,kind,preview){
   input.focus();
 }
 $('comment-cancel').onclick=()=>$('comment-dialog').close();
+function noteExcerpt(item,page){
+  const excerpt=document.createElement('span'),text=book.text,start=item.offset??item.start;
+  excerpt.className='note-excerpt';
+  if(item.front==='title'){
+    excerpt.textContent='表紙';
+  }else if(item.front==='contents'){
+    const entry=page?.contents?.find(x=>x.start===start);
+    if(entry){
+      appendTypeset(excerpt,text.slice(entry.start,entry.end),entry.start,[],text,{horizontal:true});
+      excerpt.prepend('目次　');
+    }else excerpt.textContent='目次';
+  }else{
+    const bookmarkEnd=page?.section?page.end:Math.min(page?.end??text.length,start+42);
+    const sample=text.slice(start,item.end??bookmarkEnd).trimEnd(),trimmed=sample.trimStart();
+    const snippet=item.end===undefined?trimmed:trimmed.slice(0,65);
+    appendTypeset(excerpt,snippet,start+(sample.length-trimmed.length),[],text,{horizontal:true});
+    if(!excerpt.textContent.trim())excerpt.textContent='（空白のページ）';
+  }
+  return excerpt;
+}
 function renderNotes(){const root=$('notes');root.replaceChildren();const items=book[tab];if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent=tab==='bookmarks'?'また読みたいページに、しおりを残せます。':'心に残った一文を選んで、線をひいてみましょう。';root.append(p);return;}const order=item=>item.front==='title'?0:item.front==='contents'?1:2;
 items.slice().sort((a,b)=>order(a)-order(b)||(a.offset??a.start)-(b.offset??b.start)).forEach(item=>{const offset=item.offset??item.start;const row=document.createElement('div');row.className='note';const jump=document.createElement('button');jump.className='jump';const num=document.createElement('small');const index=notePage(item);
 num.textContent=index<0?'現在の本では表示されません':(index+1)+' ページ';
-const entry=pages[index]?.contents?.find(x=>x.start===offset);
-const label=item.front==='title'?'表紙':item.front==='contents'?(entry?'目次　'+book.text.slice(entry.start,entry.end).replace(/<br>/g,'　'):'目次'):book.text.slice(offset,item.end??offset+42).trim().slice(0,65)||'（空白のページ）';
-jump.append(num,document.createTextNode(label));
+jump.append(num,noteExcerpt(item,pages[index]));
 jump.disabled=index<0;
 jump.onclick=async()=>{await showReader();const target=notePage(item);if(target<0)return;go(target);position=item.front?pages[target].start:offset;persist();};
 const preview=document.createElement('span');
