@@ -12,6 +12,16 @@ const same=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b));
 const shape=pages=>pages.map(p=>p.title?'P':p.contents?'C':p.image?'['+p.image+']':p.section?'S':'T');
 const shown=(text,from,to)=>context.typesetRuns(text.slice(from,to),from,text).filter(r=>r.kind!=='writing-marker').map(r=>r.text).join('');
 (async()=>{
+  const story='前文。$$春$$本文。\n\n$$夏$$\n**強調**';
+  const short=await layout(story,true);
+  same(shape(short).join(''),'CT');
+  same(short[0].contents.map(e=>[story.slice(e.start,e.end),e.page]),[['春',1],['夏',1]]);
+  same(shown(story,0,story.length),'前文。春本文。\n\n夏\n強調');
+  assert.ok(context.typesetRuns(story).some(r=>r.text==='春'&&r.deco==='md-bold'));
+  same(shape(await layout(story)).join(''),'T');
+  const mixed=await layout('$$序$$本文§§第一章§§$$朝$$続き',true);
+  same(mixed[0].contents.map(e=>e.page),[1,2,3]);
+
   // The markers and the blank lines after the title are hidden; the title itself is shown.
   const text='前の文。\n\n§§第二章　海§§\n\n次の文。';
   const [s]=context.sectionRanges(text);
