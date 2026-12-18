@@ -111,6 +111,8 @@ const shown=(text,from,to)=>context.typesetRuns(text.slice(from,to),from,text).f
   // The title page splits a lead-in at the last full-width space; half-width spaces and edge spaces do not split.
   same(context.splitTitle('蓮ノ空女学院スクールアイドルクラブ１０１期活動記録　叶えた夢のそのムコウに'),{lead:'蓮ノ空女学院スクールアイドルクラブ１０１期活動記録',main:'叶えた夢のそのムコウに'});
   same(context.splitTitle('シリーズ　第二巻　海辺の町'),{lead:'シリーズ　第二巻',main:'海辺の町'});
+  same(context.splitTitle('春　　夏'),{lead:'',main:'春　夏'});
+  same(context.splitTitle('四季　春　　夏　　秋'),{lead:'四季',main:'春　夏　秋'});
   for(const t of ['雨あがりの栞','Hello World','　前に空白','後ろに空白　'])same(context.splitTitle(t),{lead:'',main:t.trim()});
   const many=Array.from({length:12},(_,i)=>'§§第'+i+'章のとても長い見出し§§\n本文').join('\n');
   pages=await layout(many,true);
