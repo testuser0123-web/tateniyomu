@@ -151,3 +151,26 @@ const shown=(text,from,to)=>context.typesetRuns(text.slice(from,to),from,text).f
   assert.equal(context.displayTitle('**[[海]]<<うみ>>**　　~~空~~'),'海　空');
   assert.equal(context.displayTitle('§§章§§'),'§§章§§');
 }
+{
+  const title='**春**<br>夏<BR />秋';
+  const label=node();
+  label.classList={add(){}};
+  context.renderTitle(label,title);
+  assert.equal(label.children.filter(n=>n.tag==='br').length,2);
+  assert.equal(context.displayTitle(title),'春　夏　秋');
+  const page=node();
+  page.replaceChildren=(...children)=>{page.children=children;};
+  context.fillTitlePage(page,{title});
+  assert.equal(page.children[0].children[0].children.filter(n=>n.tag==='br').length,2);
+}
+{
+  let closed=0;
+  const dialog={close(){closed++;},getBoundingClientRect:()=>({left:20,right:320,top:50,bottom:500})};
+  vm.runInNewContext(script.slice(script.indexOf("$('markup-dialog').onclick"),script.indexOf("$('markup-link').onclick")),{$:()=>dialog});
+  const click=(clientX,clientY,target=dialog)=>dialog.onclick({currentTarget:dialog,target,clientX,clientY});
+  click(30,60);
+  click(40,80,{});
+  assert.equal(closed,0);
+  click(10,70);
+  assert.equal(closed,1);
+}
