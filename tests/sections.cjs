@@ -141,3 +141,13 @@ const shown=(text,from,to)=>context.typesetRuns(text.slice(from,to),from,text).f
   assert.equal(el.children[1].textContent,'第0章のとても長い見出し');
   console.log('Section title pages and the table of contents passed.');
 })().catch(e=>{console.error(e);process.exit(1);});
+{
+  const label=node();
+  label.classList={add(){}};
+  context.renderTitle(label,'**春**と~~夏~~');
+  assert.equal(label.textContent,'春と夏');
+  assert.ok(label.children.some(n=>n.className==='md-bold'));
+  assert.ok(label.children.some(n=>n.className==='md-strike'));
+  assert.equal(context.displayTitle('**[[海]]<<うみ>>**　　~~空~~'),'海　空');
+  assert.equal(context.displayTitle('§§章§§'),'§§章§§');
+}
